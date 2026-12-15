@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -14,12 +15,55 @@
   --color-fiori-highlight: #4db1ff;
 }
 
+:root {
+  --fiori-canvas: #12171c;
+  --fiori-rail: #161c22;
+  --fiori-rail-text: #eaecef;
+  --fiori-rail-muted: #8fa1b3;
+  --fiori-rail-hover: #1e262f;
+  --fiori-rail-border: #2e3742;
+  --fiori-card: #1c2228;
+  --fiori-subtle: #161c22;
+  --fiori-elevated: #232b33;
+  --fiori-border: #2e3742;
+  --fiori-text: #eaecef;
+  --fiori-text-strong: #ffffff;
+  --fiori-muted: #9fb0c2;
+  --fiori-muted-2: #7d90a3;
+  --fiori-accent: #0070F2;
+  --fiori-accent-hover: #005ec9;
+  --fiori-accent-soft: rgba(0, 112, 242, 0.16);
+  --fiori-highlight: #4db1ff;
+  --fiori-input-bg: #12171c;
+  --fiori-font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --fiori-font-sans: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --fiori-font-scale: 1;
+}
+
+:root[data-fiori-theme="light"] {
+  --fiori-canvas: #f3f5f8;
+  --fiori-card: #ffffff;
+  --fiori-subtle: #eef2f6;
+  --fiori-elevated: #e5ebf1;
+  --fiori-border: #d2dbe4;
+  --fiori-text: #1b2836;
+  --fiori-text-strong: #0d1721;
+  --fiori-muted: #4b5e71;
+  --fiori-muted-2: #64788c;
+  --fiori-input-bg: #ffffff;
+  --fiori-highlight: #0057b8;
+}
+
 @layer base {
+  html {
+    font-size: calc(16px * var(--fiori-font-scale, 1));
+  }
+
   html,
   body {
-    font-family: var(--font-sans);
-    background-color: #12171c;
-    color: #eaecef;
+    font-family: var(--fiori-font-sans);
+    background-color: var(--fiori-canvas);
+    color: var(--fiori-text);
     letter-spacing: 0.005em;
   }
 
@@ -27,7 +71,7 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-display);
+    font-family: var(--fiori-font-display);
     text-wrap: balance;
   }
 
@@ -36,16 +80,108 @@
   }
 }
 
-/* Subtle dark scrollbars for enterprise grids */
+/* Semantic surface & accent mapping across all Space screens for Light Morning & live Brand Accent */
+.fiori-shell {
+  background-color: var(--fiori-canvas);
+  color: var(--fiori-text);
+}
+
+.fiori-shell .bg-\[\#0070F2\] {
+  background-color: var(--fiori-accent);
+}
+.fiori-shell .hover\:bg-\[\#005ec9\]:hover {
+  background-color: var(--fiori-accent-hover);
+}
+.fiori-shell .border-\[\#0070F2\] {
+  border-color: var(--fiori-accent);
+}
+.fiori-shell .text-\[\#4db1ff\] {
+  color: var(--fiori-highlight);
+}
+
+/* Light Morning Horizon surface palette across existing workspace modules */
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#12171c\] {
+  background-color: var(--fiori-input-bg);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#161c22\] {
+  background-color: var(--fiori-subtle);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#161c22\]\/50 {
+  background-color: rgba(238, 242, 246, 0.75);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#1c2228\] {
+  background-color: var(--fiori-card);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .hover\:bg-\[\#222a32\]:hover,
+:root[data-fiori-theme="light"] .fiori-main-viewport .hover\:bg-\[\#232b33\]:hover,
+:root[data-fiori-theme="light"] .fiori-main-viewport .hover\:bg-\[\#232b33\]\/70:hover,
+:root[data-fiori-theme="light"] .fiori-main-viewport .hover\:bg-\[\#2c3640\]:hover {
+  background-color: var(--fiori-elevated);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#232b33\] {
+  background-color: var(--fiori-elevated);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#222a33\] {
+  background-color: #e6eef8;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .border-\[\#2e3742\],
+:root[data-fiori-theme="light"] .fiori-main-viewport .border-\[\#2e3742\]\/80,
+:root[data-fiori-theme="light"] .fiori-main-viewport .divide-\[\#2e3742\]\/70 > :not(:last-child),
+:root[data-fiori-theme="light"] .fiori-main-viewport .divide-\[\#2e3742\]\/60 > :not(:last-child) {
+  border-color: var(--fiori-border);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-white {
+  color: var(--fiori-text-strong);
+}
+/* Preserve white text on solid accent buttons and dark preview boxes */
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#0070F2\] .text-white,
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#0070F2\].text-white,
+:root[data-fiori-theme="light"] .fiori-main-viewport .fiori-btn-primary,
+:root[data-fiori-theme="light"] .fiori-main-viewport .fiori-keep-light-text {
+  color: #ffffff;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#c5d0dc\],
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#9fb0c2\],
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#8fa1b3\] {
+  color: var(--fiori-muted);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#7d90a3\] {
+  color: var(--fiori-muted-2);
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#2a1518\] {
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#fecaca\] {
+  color: #991b1b;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .bg-\[\#10261f\] {
+  background-color: #ecfdf5;
+  color: #065f46;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#a7f3d0\] {
+  color: #065f46;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#34d399\] {
+  color: #047857;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#f87171\] {
+  color: #dc2626;
+}
+:root[data-fiori-theme="light"] .fiori-main-viewport .text-\[\#fbbf24\] {
+  color: #b45309;
+}
+
+/* Subtle dark/light scrollbars for enterprise grids */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #12171c;
+  background: var(--fiori-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: #2e3742;
+  background: var(--fiori-border);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {

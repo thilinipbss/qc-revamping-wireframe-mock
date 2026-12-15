@@ -263,6 +263,30 @@ export const Space0Home: React.FC = () => {
       classification: 'Clean-Core Custom (Z-RAP)',
       screenId: 'fit-gap-62',
     },
+    {
+      id: 't-sm59',
+      group: 'space-5-6',
+      groupTitle: '5–6. Custom Clean-Core Z-RAP & System Admin',
+      title: 'ERP Connections & Budget API',
+      subtitle: 'supplier-portal-api · B1SL · OData V4',
+      code: 'SM59 / Z_BUDGET_API',
+      kpiValue: '6 APIs',
+      kpiUnit: 'Express 5.3 + PG',
+      classification: 'Clean-Core Custom (Z-RAP)',
+      screenId: 'sm59-erp-connections',
+    },
+    {
+      id: 't-flp-theme',
+      group: 'space-5-6',
+      groupTitle: '5–6. Custom Clean-Core Z-RAP & System Admin',
+      title: 'Appearance Studio',
+      subtitle: 'Live Horizon Theme, Scale & Menu Vis',
+      code: 'FLP_THEME',
+      kpiValue: '5 Tabs',
+      kpiUnit: 'Live Shell Sync',
+      classification: 'Clean-Core Custom (Z-RAP)',
+      screenId: 'flp-appearance',
+    },
   ];
 
   const categoryTabs: { id: HomeCategoryTab; label: string }[] = [

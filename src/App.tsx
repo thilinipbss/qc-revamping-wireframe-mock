@@ -53,6 +53,8 @@ const ScreenRouter: React.FC = () => {
     // Space 6
     case 'f1492-admin':
     case 'fit-gap-62':
+    case 'sm59-erp-connections':
+    case 'flp-appearance':
       return <Space6SystemAdmin />;
 
     default:

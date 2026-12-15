@@ -12,11 +12,19 @@ import { useQM } from '../context/QMContext';
 import { ClassificationTag, ObjectStatus } from '../components/BadgeTag';
 import { FEATURE_MAP_62 } from '../data/featureMap62';
 import { ClassificationBadge, SpaceId } from '../types/qm';
+import { ErpConnectionsScreen } from './ErpConnectionsScreen';
+import { AppearanceStudioScreen } from './AppearanceStudioScreen';
 
 export const Space6SystemAdmin: React.FC = () => {
   const { route } = useQM();
   if (route.screenId === 'fit-gap-62') {
     return <FitGapMap62Screen />;
+  }
+  if (route.screenId === 'sm59-erp-connections') {
+    return <ErpConnectionsScreen />;
+  }
+  if (route.screenId === 'flp-appearance') {
+    return <AppearanceStudioScreen />;
   }
   return <AdminRolesSnroSlg1Screen initialTab={route.subTab} />;
 };

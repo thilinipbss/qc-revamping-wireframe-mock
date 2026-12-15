@@ -39,7 +39,9 @@ export type ScreenId =
   | 'zqc-perf-rpt'
   // Space 6
   | 'f1492-admin'
-  | 'fit-gap-62';
+  | 'fit-gap-62'
+  | 'sm59-erp-connections'
+  | 'flp-appearance';
 
 export interface RouteTarget {
   screenId: ScreenId;
@@ -454,3 +456,89 @@ export interface FeatureMapRow {
   notes: string;
   route: RouteTarget;
 }
+
+/* ---------- Space 6: ERP Connections (SM59 / Z_BUDGET_API) ---------- */
+export type ErpAdapterId = 'budget-api' | 'sap-b1' | 'sap-s4hana';
+
+export type BudgetApiEndpoint =
+  | 'GET /api/damage-qty'
+  | 'GET /api/return-qty'
+  | 'GET /api/qc-inspection-summary'
+  | 'GET /api/qc-copq-cost'
+  | 'GET /api/qc-incentive-budget'
+  | 'POST /api/budget-qc-hold-sync';
+
+export type S4AuthMode = 'Basic' | 'OAuth 2.0' | 'X.509 Cert';
+
+export interface ErpConnectionsConfig {
+  activeAdapter: ErpAdapterId;
+  budgetApi: {
+    baseUrl: string;
+    pgDatabase: string;
+    pgSchemaPrefix: string;
+    useApiKeyHeader: boolean;
+    apiKey: string;
+    endpoint: BudgetApiEndpoint;
+    supplierCode: string;
+    fromDate: string;
+    toDate: string;
+  };
+  sapB1: {
+    serviceLayerUrl: string;
+    companyDb: string;
+    username: string;
+    password: string;
+    entitySet: string;
+    sessionCookieSticky: boolean;
+  };
+  sapS4: {
+    odataBaseUrl: string;
+    sapClient: string;
+    authMode: S4AuthMode;
+    basicUsername: string;
+    basicPassword: string;
+    oauthTokenUrl: string;
+    oauthClientId: string;
+    oauthClientSecret: string;
+    oauthScope: string;
+    x509Alias: string;
+    x509Thumbprint: string;
+  };
+  advanced: {
+    timeoutSec: number;
+    allowSelfSignedSsl: boolean;
+  };
+  lastSavedAt?: string;
+  lastSavedBy?: string;
+}
+
+/* ---------- Space 6: Appearance Studio (FLP_THEME) ---------- */
+export type ThemeMode = 'dark' | 'light' | 'system';
+export type FontPreset = 'horizon' | 'public' | 'sap72' | 'ibm';
+export type LoginLayoutStyle = 'split' | 'centered' | 'minimal';
+export type BgPatternStyle = 'none' | 'grid' | 'dots' | 'diagonals' | 'mesh';
+export type LogoBadgeStyle = 'filled' | 'outlined' | 'rounded';
+
+export interface AppearanceSettings {
+  themeMode: ThemeMode;
+  brandAccent: string;
+  leftMenuColor: string;
+  fontPreset: FontPreset;
+  fontScalePct: number; // 85 to 125
+  companyName: string;
+  menuTitle: string;
+  logoCode: string;
+  logoBadgeStyle: LogoBadgeStyle;
+  loginLayout: LoginLayoutStyle;
+  loginHeadline: string;
+  loginSubheadline: string;
+  loginCtaLabel: string;
+  loginShowSso: boolean;
+  loginFooterNotice: string;
+  bgPattern: BgPatternStyle;
+  bgOverlayOpacity: number; // 0 to 80
+  hiddenMenuScreens: ScreenId[];
+  lastSavedAt?: string;
+  lastSavedBy?: string;
+}
+

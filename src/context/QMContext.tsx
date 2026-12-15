@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  AppearanceSettings,
   AuditLogEntry,
   BusinessRolePermission,
   CapaNotification,
   CatalogCodeItem,
   DeltaSyncRun,
+  ErpConnectionsConfig,
   GateLotRecord,
   InspectionLot,
   InspectionPlan,
@@ -119,11 +121,96 @@ interface QMContextValue {
   auditLogs: AuditLogEntry[];
   appendAudit: (entry: Omit<AuditLogEntry, 'id' | 'timestamp'>) => void;
 
+  // Space 6 ERP Connections (SM59 / Z_BUDGET_API)
+  erpConnections: ErpConnectionsConfig;
+  saveErpConnections: (next: ErpConnectionsConfig) => void;
+
+  // Space 6 Appearance Studio (FLP_THEME) — live preview + save/discard/reset
+  appearance: AppearanceSettings;
+  savedAppearance: AppearanceSettings;
+  isAppearanceDirty: boolean;
+  updateAppearance: (patch: Partial<AppearanceSettings>) => void;
+  saveAppearanceForEveryone: () => void;
+  discardAppearanceChanges: () => void;
+  resetAppearanceToDefaults: () => void;
+
   // COA Modal global trigger
   coaLotId: string | null;
   openCoaModal: (lotId: string) => void;
   closeCoaModal: () => void;
 }
+
+export const REQUIRED_ADMIN_SCREENS: ScreenId[] = [
+  'f1492-admin',
+  'fit-gap-62',
+  'sm59-erp-connections',
+  'flp-appearance',
+];
+
+export const DEFAULT_ERP_CONNECTIONS: ErpConnectionsConfig = {
+  activeAdapter: 'budget-api',
+  budgetApi: {
+    baseUrl: 'http://localhost:3000',
+    pgDatabase: 'perfect_budget_pg (PostgreSQL 16)',
+    pgSchemaPrefix: 'SP_*',
+    useApiKeyHeader: true,
+    apiKey: 'pb_sup_live_9f8a2c41e7b3d608a19c5e24f0b7d312',
+    endpoint: 'GET /api/damage-qty',
+    supplierCode: 'SUP-LANKATEX-01',
+    fromDate: '2026-12-01',
+    toDate: '2026-12-14',
+  },
+  sapB1: {
+    serviceLayerUrl: 'https://b1-hana.perfectbusiness.local:50000/b1s/v1',
+    companyDb: 'PERFECT_PROD_DB',
+    username: 'B1_QC_SVC',
+    password: 'B1ServiceLayer#2026',
+    entitySet: 'InventoryTransferRequests',
+    sessionCookieSticky: true,
+  },
+  sapS4: {
+    odataBaseUrl: 'https://s4h-prod.perfectbusiness.local:44300/sap/opu/odata4/sap/api_inspectionlot/srvd_a2x/sap/inspectionlot/0001/',
+    sapClient: '100',
+    authMode: 'OAuth 2.0',
+    basicUsername: 'S4_QM_RFC',
+    basicPassword: 'S4QMPassword!2026',
+    oauthTokenUrl: 'https://auth.perfectbusiness.accounts.ondemand.com/oauth2/token',
+    oauthClientId: 'sb-zqc-rap-prod!b14022',
+    oauthClientSecret: 'ias_sec_8842a9c1f0e74d55b3',
+    oauthScope: 'API_INSPECTIONLOT_SRV.ReadWrite',
+    x509Alias: 'SAP_S4_QM_CLIENT_CERT_2026',
+    x509Thumbprint: '4A:9C:1E:77:B0:2F:D4:81:63:A5:0C:E9:12:44:8B:F1',
+  },
+  advanced: {
+    timeoutSec: 30,
+    allowSelfSignedSsl: false,
+  },
+  lastSavedAt: '2026-12-14 16:45:00 UTC',
+  lastSavedBy: 'Tharindu Bandara',
+};
+
+export const DEFAULT_APPEARANCE: AppearanceSettings = {
+  themeMode: 'dark',
+  brandAccent: '#0070F2',
+  leftMenuColor: '#161c22',
+  fontPreset: 'horizon',
+  fontScalePct: 100,
+  companyName: 'Perfect Business',
+  menuTitle: 'SAP S/4HANA QM Launchpad',
+  logoCode: 'PB',
+  logoBadgeStyle: 'filled',
+  loginLayout: 'split',
+  loginHeadline: 'SAP S/4HANA Quality Management',
+  loginSubheadline: 'Clean-Core QC Execution, ISO 2859-1 AQL Governance & 4-Gate Lot Traceability',
+  loginCtaLabel: 'Sign In with SAP IAS',
+  loginShowSso: true,
+  loginFooterNotice: 'Perfect Business Manufacturing · ISO 9001:2015 Controlled Environment',
+  bgPattern: 'none',
+  bgOverlayOpacity: 25,
+  hiddenMenuScreens: [],
+  lastSavedAt: '2026-12-14 09:00:00 UTC',
+  lastSavedBy: 'Tharindu Bandara',
+};
 
 const QMContext = createContext<QMContextValue | null>(null);
 
@@ -156,6 +243,111 @@ export const QMProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const [numberSeries, setNumberSeries] = useState<NumberSeriesItem[]>(INITIAL_NUMBER_SERIES);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(INITIAL_AUDIT_LOGS);
   const [coaLotId, setCoaLotId] = useState<string | null>(null);
+
+  const [erpConnections, setErpConnections] = useState<ErpConnectionsConfig>(() => {
+    try {
+      const raw = localStorage.getItem('pb_qm_erp_connections_v1');
+      if (raw) return { ...DEFAULT_ERP_CONNECTIONS, ...JSON.parse(raw) };
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_ERP_CONNECTIONS;
+  });
+
+  const [savedAppearance, setSavedAppearance] = useState<AppearanceSettings>(() => {
+    try {
+      const raw = localStorage.getItem('pb_qm_appearance_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw) as AppearanceSettings;
+        return {
+          ...DEFAULT_APPEARANCE,
+          ...parsed,
+          hiddenMenuScreens: (parsed.hiddenMenuScreens ?? []).filter(
+            (id) => !REQUIRED_ADMIN_SCREENS.includes(id)
+          ),
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_APPEARANCE;
+  });
+
+  const [appearance, setAppearance] = useState<AppearanceSettings>(savedAppearance);
+
+  // Live theme, brand accent, sidebar colour, font family, and scale CSS variable sync
+  useEffect(() => {
+    const root = document.documentElement;
+    const resolveMode = () => {
+      if (appearance.themeMode === 'system') {
+        return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      return appearance.themeMode;
+    };
+
+    const applyThemeVars = () => {
+      const resolved = resolveMode();
+      root.setAttribute('data-fiori-theme', resolved);
+      root.classList.toggle('dark', resolved === 'dark');
+
+      // Accent & hover/highlight computation
+      const accent = appearance.brandAccent || '#0070F2';
+      root.style.setProperty('--fiori-accent', accent);
+      root.style.setProperty('--fiori-accent-hover', accent);
+      root.style.setProperty(
+        '--fiori-highlight',
+        resolved === 'light' ? accent : accent === '#0070F2' ? '#4db1ff' : accent
+      );
+
+      // Left Menu Rail colour & automatic contrast text
+      const railHex = appearance.leftMenuColor || '#161c22';
+      const isLightRail = (() => {
+        const hex = railHex.replace('#', '');
+        if (hex.length !== 6) return false;
+        const r = parseInt(hex.slice(0, 2), 16);
+        const g = parseInt(hex.slice(2, 4), 16);
+        const b = parseInt(hex.slice(4, 6), 16);
+        return (r * 299 + g * 587 + b * 114) / 1000 > 150;
+      })();
+      root.style.setProperty('--fiori-rail', railHex);
+      root.style.setProperty('--fiori-rail-text', isLightRail ? '#13202e' : '#eaecef');
+      root.style.setProperty('--fiori-rail-muted', isLightRail ? '#526578' : '#8fa1b3');
+      root.style.setProperty('--fiori-rail-hover', isLightRail ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.06)');
+      root.style.setProperty('--fiori-rail-border', isLightRail ? '#d2dbe4' : '#2e3742');
+
+      // Font family presets
+      const fontMap: Record<AppearanceSettings['fontPreset'], { display: string; sans: string }> = {
+        horizon: {
+          display: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+          sans: '"Public Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+        },
+        public: {
+          display: '"Public Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+          sans: '"Public Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+        },
+        sap72: {
+          display: '"Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif',
+          sans: '"Segoe UI", system-ui, -apple-system, sans-serif',
+        },
+        ibm: {
+          display: '"IBM Plex Mono", ui-monospace, monospace',
+          sans: '"Public Sans", -apple-system, sans-serif',
+        },
+      };
+      const fonts = fontMap[appearance.fontPreset] ?? fontMap.horizon;
+      root.style.setProperty('--fiori-font-display', fonts.display);
+      root.style.setProperty('--fiori-font-sans', fonts.sans);
+      root.style.setProperty('--fiori-font-scale', String((appearance.fontScalePct || 100) / 100));
+    };
+
+    applyThemeVars();
+
+    if (appearance.themeMode === 'system') {
+      const mq = window.matchMedia('(prefers-color-scheme: light)');
+      mq.addEventListener('change', applyThemeVars);
+      return () => mq.removeEventListener('change', applyThemeVars);
+    }
+  }, [appearance]);
 
   useEffect(() => {
     if (!toast) return;
@@ -743,6 +935,118 @@ export const QMProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     return generated;
   };
 
+  // Space 6 ERP Connections actions
+  const saveErpConnections = (next: ErpConnectionsConfig) => {
+    const stamped: ErpConnectionsConfig = {
+      ...next,
+      lastSavedAt: nowUtcString(),
+      lastSavedBy: activeUser.name,
+    };
+    const beforeSummary = {
+      activeAdapter: erpConnections.activeAdapter,
+      budgetBaseUrl: erpConnections.budgetApi.baseUrl,
+      endpoint: erpConnections.budgetApi.endpoint,
+      timeoutSec: erpConnections.advanced.timeoutSec,
+    };
+    setErpConnections(stamped);
+    try {
+      localStorage.setItem('pb_qm_erp_connections_v1', JSON.stringify(stamped));
+    } catch {
+      // ignore storage errors
+    }
+    appendAudit({
+      actor: activeUser.name,
+      role: activeUser.roleKey,
+      tcode: 'SM59 / Z_BUDGET_API',
+      entity: stamped.activeAdapter.toUpperCase(),
+      action: 'UPDATE',
+      summary: `Saved ERP Connection (${stamped.activeAdapter}) — ${
+        stamped.activeAdapter === 'budget-api'
+          ? `${stamped.budgetApi.baseUrl} · ${stamped.budgetApi.endpoint}`
+          : stamped.activeAdapter === 'sap-b1'
+          ? stamped.sapB1.serviceLayerUrl
+          : `${stamped.sapS4.authMode} · Client ${stamped.sapS4.sapClient}`
+      }`,
+      beforeJson: beforeSummary,
+      afterJson: {
+        activeAdapter: stamped.activeAdapter,
+        budgetBaseUrl: stamped.budgetApi.baseUrl,
+        endpoint: stamped.budgetApi.endpoint,
+        timeoutSec: stamped.advanced.timeoutSec,
+        allowSelfSignedSsl: stamped.advanced.allowSelfSignedSsl,
+      },
+    });
+    showToast(`ERP Connection (${stamped.activeAdapter}) saved and activated`, 'success');
+  };
+
+  // Space 6 Appearance Studio actions
+  const isAppearanceDirty = JSON.stringify(appearance) !== JSON.stringify(savedAppearance);
+
+  const updateAppearance = (patch: Partial<AppearanceSettings>) => {
+    setAppearance((prev) => {
+      const merged = { ...prev, ...patch };
+      if (patch.hiddenMenuScreens) {
+        merged.hiddenMenuScreens = patch.hiddenMenuScreens.filter(
+          (id) => !REQUIRED_ADMIN_SCREENS.includes(id)
+        );
+      }
+      return merged;
+    });
+  };
+
+  const saveAppearanceForEveryone = () => {
+    const stamped: AppearanceSettings = {
+      ...appearance,
+      lastSavedAt: nowUtcString(),
+      lastSavedBy: activeUser.name,
+    };
+    const beforeSnap = {
+      themeMode: savedAppearance.themeMode,
+      brandAccent: savedAppearance.brandAccent,
+      leftMenuColor: savedAppearance.leftMenuColor,
+      fontScalePct: savedAppearance.fontScalePct,
+      hiddenCount: savedAppearance.hiddenMenuScreens.length,
+    };
+    setSavedAppearance(stamped);
+    setAppearance(stamped);
+    try {
+      localStorage.setItem('pb_qm_appearance_v1', JSON.stringify(stamped));
+    } catch {
+      // ignore storage errors
+    }
+    appendAudit({
+      actor: activeUser.name,
+      role: activeUser.roleKey,
+      tcode: 'FLP_THEME',
+      entity: 'GLOBAL_SHELL_THEME',
+      action: 'UPDATE',
+      summary: `Published Appearance Studio theme (${stamped.themeMode}, accent ${stamped.brandAccent}, scale ${stamped.fontScalePct}%) for everyone`,
+      beforeJson: beforeSnap,
+      afterJson: {
+        themeMode: stamped.themeMode,
+        brandAccent: stamped.brandAccent,
+        leftMenuColor: stamped.leftMenuColor,
+        fontScalePct: stamped.fontScalePct,
+        hiddenCount: stamped.hiddenMenuScreens.length,
+      },
+    });
+    showToast('Appearance Studio settings saved for everyone', 'success');
+  };
+
+  const discardAppearanceChanges = () => {
+    setAppearance(savedAppearance);
+    showToast('Discarded unsaved Appearance Studio changes', 'info');
+  };
+
+  const resetAppearanceToDefaults = () => {
+    setAppearance({
+      ...DEFAULT_APPEARANCE,
+      lastSavedAt: savedAppearance.lastSavedAt,
+      lastSavedBy: savedAppearance.lastSavedBy,
+    });
+    showToast('Reset draft to SAP Fiori Horizon Dark defaults (click Save for everyone to publish)', 'info');
+  };
+
   return (
     <QMContext.Provider
       value={{
@@ -793,6 +1097,15 @@ export const QMProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         generateNextNumber,
         auditLogs,
         appendAudit,
+        erpConnections,
+        saveErpConnections,
+        appearance,
+        savedAppearance,
+        isAppearanceDirty,
+        updateAppearance,
+        saveAppearanceForEveryone,
+        discardAppearanceChanges,
+        resetAppearanceToDefaults,
         coaLotId,
         openCoaModal: (lotId) => setCoaLotId(lotId),
         closeCoaModal: () => setCoaLotId(null),
