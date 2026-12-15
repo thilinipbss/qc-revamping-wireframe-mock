@@ -1,0 +1,8 @@
+{
+  "name": "Perfect Business — SAP S/4HANA Quality Management",
+  "description": "Interactive SAP S/4HANA Quality Management (QC Module Revamp) prototype styled in SAP Fiori Horizon Dark across Spaces 0–6 and all 62 mapped features.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

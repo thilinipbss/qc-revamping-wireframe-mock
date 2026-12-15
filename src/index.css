@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-fiori-canvas: #12171c;
+  --color-fiori-rail: #161c22;
+  --color-fiori-card: #1c2228;
+  --color-fiori-elevated: #232b33;
+  --color-fiori-border: #2e3742;
+  --color-fiori-blue: #0070F2;
+  --color-fiori-highlight: #4db1ff;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #12171c;
+    color: #eaecef;
+    letter-spacing: 0.005em;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle dark scrollbars for enterprise grids */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #12171c;
+}
+::-webkit-scrollbar-thumb {
+  background: #2e3742;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #404c5a;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #coa-printable-area,
+  #coa-printable-area * {
+    visibility: visible;
+  }
+  #coa-printable-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #111827 !important;
+    padding: 24px !important;
+  }
+}
